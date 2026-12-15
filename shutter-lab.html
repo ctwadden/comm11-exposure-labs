@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shutter speed: how long is it open?</title><style>:root{--bg:#0f1b2b;--bg2:#0b1522;--panel:#16263a;--line:#26405c;--ink:#e8eef5;--muted:#9fb3c8;--accent:#e8643c;--sun:#f5b335;--good:#49c18a;--bad:#ff7a66;--blue:#5ab8ff}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;padding:.55rem 1rem;font-weight:700;background:var(--accent);color:#fff}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+button.small{padding:.3rem .7rem;font-size:15px}
+button:disabled{opacity:.45;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+b,strong{color:#fff}
+h2{margin:0 0 .4rem;font-size:26px;line-height:1.15}
+h3{margin:0 0 .35rem;font-size:20px}
+p{margin:.35rem 0}
+.top{display:flex;align-items:center;gap:18px;padding:8px 28px;background:var(--bg2);border-bottom:1px solid var(--line)}
+.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);font-weight:800}
+.top h1{margin:0;font-size:24px}
+.spacer{flex:1}
+.tmode{font-size:15px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.steps{display:flex;gap:8px;padding:10px 28px 4px}
+.steps button{flex:1;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-weight:650;font-size:15px;padding:.45rem .5rem;text-align:left}
+.steps button .n{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#22364d;margin-right:6px;font-size:13px;color:#fff}
+.steps button[aria-current=step]{border-color:var(--accent);color:#fff;background:#24344a}
+.steps button[aria-current=step] .n{background:var(--accent)}
+.steps button.done .n{background:var(--good)}
+.steps button:disabled{opacity:.4}
+main{padding:8px 28px 12px;min-height:calc(100vh - 170px)}
+main:focus{outline:none}
+.navbar{position:sticky;bottom:0;display:flex;align-items:center;gap:16px;justify-content:space-between;padding:10px 28px;background:var(--bg2);border-top:1px solid var(--line);z-index:5}
+#needMsg{color:var(--sun);font-size:16px;flex:1;text-align:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 18px}
+.row{display:flex;gap:18px;align-items:flex-start}
+.col{display:flex;flex-direction:column;gap:12px}
+.grow{flex:1;min-width:0}
+.lead{font-size:21px;max-width:1500px;margin:0 0 10px}
+.keys{display:flex;flex-direction:column;gap:10px}
+.key{background:#1b2e45;border-radius:12px;padding:10px 14px;border-left:5px solid var(--blue)}
+.key.trap{border-left-color:var(--sun)}
+.key .tag{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:800;display:block}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{background:#22364d;border:1px solid var(--line);color:#fff;font-weight:700;min-width:64px;padding:.45rem .6rem}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent)}
+.caption{font-size:19px;min-height:2.9em;background:#0f2134;border-radius:10px;padding:8px 12px;border:1px solid var(--line)}
+canvas.dg{display:block;background:#0f2134;border-radius:10px;border:1px solid var(--line);max-width:100%}
+/* examples */
+.examples{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.ex canvas{width:100%;height:auto;display:block;border-radius:8px;background:#000}
+.ex .settings{font:700 16px ui-monospace,Menlo,monospace;color:#9cf09c;background:#050607;border-radius:6px;padding:4px 8px;margin:8px 0 4px;display:inline-block}
+.ex .because{color:var(--ink)}
+.ex .verdict{display:inline-block;font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;border-radius:6px;padding:2px 8px;margin-left:6px}
+.verdict.good{background:#1d4d38;color:#8ff0c2}.verdict.bad{background:#5a2620;color:#ffb3a8}
+/* viewfinder */
+.vf-wrap{width:780px;flex:none}
+.vf-wrap.small{width:640px}
+.vf{position:relative;background:#000;border-radius:14px 14px 0 0;padding:12px 12px 6px}
+.vf canvas{display:block;width:100%;height:auto;border-radius:3px}
+.vf-ov{position:absolute;inset:12px 12px 6px;pointer-events:none}
+.vf-ov svg{width:100%;height:100%}
+.vf-review{position:absolute;inset:12px 12px 6px;cursor:pointer;background:#000}
+.vf-review[hidden]{display:none}
+.rv-msg{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(8,15,24,.9);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:17px}
+.rv-msg .x{color:var(--muted);font-size:14px}
+.flash{animation:flash .35s ease-out}
+@keyframes flash{from{filter:brightness(3)}to{filter:none}}
+.vf-bar{background:#050607;color:#9cf09c;font:700 21px/1 ui-monospace,Menlo,Consolas,monospace;display:flex;gap:22px;align-items:center;padding:10px 18px 12px;border-radius:0 0 14px 14px}
+.vf-bar .mode{background:#9cf09c;color:#050607;border-radius:4px;padding:2px 7px}
+.vf-bar .live{color:#fff;border-bottom:3px solid var(--accent);padding-bottom:2px}
+.vf-bar .auto{color:#5ad1ff}
+.vf-bar .auto::after{content:"auto";font-size:11px;margin-left:4px;vertical-align:super}
+.vf-bar .lock{color:#6f806f}
+.vf-bar .ok{color:#9cf09c}.vf-bar .hi{color:#ffcf5a}.vf-bar .lo{color:#ff8f7a}
+.meter{display:flex;align-items:center;gap:6px;font-size:13px;color:#6f806f}
+.meter .scale{position:relative;width:170px;height:16px;background:repeating-linear-gradient(90deg,#9cf09c 0 2px,transparent 2px calc(100%/6));border-bottom:2px solid #9cf09c}
+.meter .scale::after{content:"";position:absolute;left:calc(50% - 2px);top:-4px;width:4px;height:20px;background:#9cf09c}
+.meter .ptr{position:absolute;top:18px;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:10px solid #fff;transform:translateX(-7px)}
+.meter .ptr.over{animation:blink .6s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.vf-controls{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.shot-row{display:flex;align-items:center;gap:16px}
+.dial{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.dial .lab{font-weight:800;margin-right:4px}
+.dial .stop{background:#22364d;border:1px solid var(--line);font:700 14px ui-monospace,Menlo,monospace;padding:.35rem .28rem;min-width:40px;color:#fff}
+.dial .stop[aria-pressed=true]{background:var(--accent);border-color:var(--accent)}
+.dial .arrow{background:#22364d;border:1px solid var(--line);padding:.4rem .6rem}
+.shutter-btn{white-space:nowrap;width:190px;height:56px;border-radius:32px;background:#c62f2f;font-size:19px;box-shadow:0 4px 0 #7a1717;flex:none}
+.shutter-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #7a1717}
+.hint{font-size:14px;color:var(--muted)}
+/* side panel */
+.side{flex:1;min-width:0;display:flex;flex-direction:column;gap:12px}
+.diag{display:flex;gap:14px;align-items:center}
+.diag canvas{flex:none}
+.diag p{font-size:17px}
+.prompt{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:#132236}
+.prompt.active{border-color:var(--accent);background:#1b2c42}
+.prompt.ok{opacity:.75}
+.prompt .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#22364d;font-weight:800;margin-right:8px;font-size:14px}
+.prompt.ok .num{background:var(--good)}
+.do{color:var(--sun);font-weight:700}
+.do.met{color:var(--good)}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.opts button{background:#22364d;border:1px solid var(--line);font-weight:650;text-align:left}
+.opts button.right{background:#1d4d38;border-color:var(--good)}
+.opts button.wrong{background:#4a2420;border-color:var(--bad);text-decoration:line-through}
+.fb{font-size:17px}
+.fb.good{color:#8ff0c2}.fb.bad{color:#ffb3a8}
+/* quiz */
+.quiz{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.quiz .q{font-weight:700;font-size:19px}
+/* goals */
+.goals{display:flex;gap:8px}
+.goals button{flex:1;background:#22364d;border:1px solid var(--line);text-align:left;font-weight:650}
+.goals button[aria-pressed=true]{border-color:var(--accent);background:#2a3c55}
+.goals button .st{display:block;font-size:13px;color:var(--muted)}
+.goals button.met .st{color:var(--good)}
+.crit{list-style:none;padding:0;margin:6px 0}
+.crit li::before{content:"○ ";color:var(--muted)}
+.crit li.y::before{content:"✓ ";color:var(--good)}
+.crit li.n::before{content:"✗ ";color:var(--bad)}
+.strip{display:flex;gap:8px;flex-wrap:wrap}
+.strip img{width:120px;border-radius:6px;border:2px solid transparent}
+.strip img.met{border-color:var(--good)}
+/* portfolio */
+.port{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;align-content:start}
+.ph{background:#132236;border:2px solid var(--line);border-radius:10px;padding:6px;font-size:14px}
+.ph img{width:100%;display:block;border-radius:6px;cursor:zoom-in}
+.ph.best{border-color:var(--sun)}
+.ph .s{font:700 13px ui-monospace,Menlo,monospace;color:#9cf09c;margin:4px 0}
+.ph .acts{display:flex;gap:4px;flex-wrap:wrap}
+.ph .acts button{font-size:13px;padding:.2rem .5rem}
+.badge{white-space:nowrap;font-size:12px;font-weight:800;border-radius:5px;padding:1px 6px}
+.badge.y{background:#1d4d38;color:#8ff0c2}.badge.n{background:#3a2a20;color:#ffcf9a}
+textarea{width:100%;min-height:70px;background:#0f2134;border:1px solid var(--line);border-radius:8px;padding:8px;color:var(--ink)}
+.formbox{background:#0f2134;border:1px solid var(--line);border-radius:10px;padding:8px 12px;font-size:16px;max-height:290px;overflow:auto}
+.formbox ul{margin:4px 0;padding-left:4px;list-style:none}
+.formbox li{margin:4px 0}
+.formbox .ans{font:700 15px ui-monospace,Menlo,monospace;color:#9cf09c}
+.formbox .you{color:var(--sun)}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);display:grid;place-items:center;z-index:20;cursor:zoom-out}
+.lightbox img{max-width:92vw;max-height:86vh;border-radius:8px}
+.lightbox p{color:#fff;text-align:center}
+.tkey{display:none;background:#2b2412;border:1px dashed var(--sun);border-radius:10px;padding:8px 12px;font-size:15px;margin-top:8px}
+body.teacher .tkey{display:block}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.navbar,.steps,.top .tmode,#resetBtn{display:none}}
+
+.prompt.mini{padding:6px 14px}
+.prompt.mini h3{margin:0;font-size:17px}
+.chip{min-width:56px}
+.vf-bar>span{white-space:nowrap}
+.vf-wrap.small .vf-bar{font-size:18px;gap:14px}
+.vf-wrap.small .meter .scale{width:120px}
+</style></head>
+<body>
+<header class="top"><div><div class="kicker">Comm Tech 11 · Photography · Lab B of 3 · rehearsal for DSLR Lab 2 (Tv mode)</div><h1>Shutter speed: how long is it open?</h1></div><div class="spacer"></div>
+<a href="iso-lab.html" style="color:#9fb3c8;font-size:15px">Next lab: ISO →</a>
+<label class="tmode"><input type="checkbox" id="teacher"> Teacher mode</label><button class="ghost small" id="resetBtn">Start over</button></header>
+<nav class="steps" id="steps" aria-label="Lab steps"></nav>
+<main id="main" tabindex="-1"></main>
+<footer class="navbar"><button id="backBtn" class="ghost">◀ Back</button><span id="needMsg" aria-live="polite"></span><button id="nextBtn">Next ▶</button></footer>
+<script>
+"use strict";
+/* =====================================================================
+   COMM11 exposure labs: shared engine
+   (scenes, camera maths, renderer, viewfinder, steps, portfolio, hand-in)
+   ===================================================================== */
+const $=s=>document.querySelector(s);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function h(tag,attrs,...kids){const e=document.createElement(tag);if(attrs)for(const k in attrs){const v=attrs[k];if(v==null||v===false)continue;if(k==='class')e.className=v;else if(k==='html')e.innerHTML=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);else e.setAttribute(k,v===true?'':v);}for(const k of kids.flat()){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)));}return e;}
+const W=960,H=640;
+const AP_STOPS=[1.8,2.8,4,5.6,8,11,16,22];
+const AP_ALL=[1.8,2,2.2,2.5,2.8,3.2,3.5,4,4.5,5,5.6,6.3,7.1,8,9,10,11,13,14,16,18,20,22];
+const SH_STOPS=[1/4000,1/2000,1/1000,1/500,1/250,1/125,1/60,1/30,1/15,1/8,1/4,1/2,1,2,4];
+const SH_ALL=[1/4000,1/3200,1/2500,1/2000,1/1600,1/1250,1/1000,1/800,1/640,1/500,1/400,1/320,1/250,1/200,1/160,1/125,1/100,1/80,1/60,1/50,1/40,1/30,1/25,1/20,1/15,1/13,1/10,1/8,1/6,1/5,1/4,0.3,0.4,0.5,0.6,0.8,1,1.3,1.6,2,2.5,3.2,4,5,6,8,10,13,15,20,25,30];
+const ISO_STOPS=[100,200,400,800,1600,3200,6400,12800,25600];
+const tLabel=t=>t>=0.3?`${+t.toFixed(1)} s`:`1/${Math.round(1/t)}`;
+const fLabel=n=>`f/${n}`;
+const nearestLog=(list,v)=>list.reduce((b,x)=>Math.abs(Math.log(x/v))<Math.abs(Math.log(b/v))?x:b,list[0]);
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+function tree(c,x,y,s,col){c.fillStyle='#6b4a2e';c.fillRect(x-4*s,y-40*s,8*s,40*s);c.fillStyle=col;c.beginPath();c.arc(x,y-58*s,30*s,0,7);c.arc(x-20*s,y-45*s,22*s,0,7);c.arc(x+20*s,y-45*s,22*s,0,7);c.fill();}
+
+/* ---------------- scene drawings ---------------- */
+function skyHills(c){const g=c.createLinearGradient(0,0,0,360);g.addColorStop(0,'#a9c8de');g.addColorStop(1,'#e3edf3');c.fillStyle=g;c.fillRect(0,0,W,380);
+  c.fillStyle='#9db7a9';c.beginPath();c.moveTo(0,300);c.bezierCurveTo(200,230,330,280,480,250);c.bezierCurveTo(640,220,780,270,960,240);c.lineTo(960,380);c.lineTo(0,380);c.fill();
+  c.fillStyle='#b5c1cc';for(const [x,w,h] of [[90,70,90],[170,50,60],[700,90,110],[800,60,70]])c.fillRect(x,330-h,w,h);}
+function treeRow(c){c.fillStyle='#8fb37c';c.fillRect(0,320,W,90);const r=rng(4);for(let i=0;i<14;i++)tree(c,i*72+r()*30,345,1+r()*0.4,['#4f8f4a','#5c9a52','#467f43'][i%3]);}
+function fence(c){c.fillStyle='#86b071';c.fillRect(0,385,W,50);c.strokeStyle='#8b6a48';c.lineWidth=5;c.beginPath();for(let x=10;x<W;x+=60){c.moveTo(x,430);c.lineTo(x,388);}c.moveTo(0,398);c.lineTo(W,398);c.moveTo(0,415);c.lineTo(W,415);c.stroke();}
+function path(c){c.fillStyle='#cdbf9e';c.fillRect(0,430,W,110);c.fillStyle='#bfb08d';c.fillRect(0,480,W,4);c.fillStyle='#e9e2cf';for(let x=0;x<W;x+=80)c.fillRect(x,484,40,4);}
+function meadow(c){c.fillStyle='#78a862';c.fillRect(0,540,W,100);const r=rng(9);for(let i=0;i<70;i++){const x=r()*W,y=560+r()*80;c.strokeStyle='#5d8f49';c.lineWidth=3;c.beginPath();c.moveTo(x,y+20);c.lineTo(x+r()*8-4,y-14);c.stroke();c.fillStyle=['#f3b33d','#e7684b','#ffffff','#c86bd4'][i%4];c.beginPath();c.arc(x,y-16,6,0,7);c.fill();}}
+function sunflower(c,x,y,R){c.fillStyle='#f2c230';for(let i=0;i<18;i++){const a=i/18*Math.PI*2;c.save();c.translate(x+Math.cos(a)*R*0.78,y+Math.sin(a)*R*0.78);c.rotate(a);c.beginPath();c.ellipse(0,0,R*0.42,R*0.16,0,0,7);c.fill();c.restore();}
+  c.fillStyle='#e0a21c';for(let i=0;i<18;i++){const a=(i+.5)/18*Math.PI*2;c.save();c.translate(x+Math.cos(a)*R*0.7,y+Math.sin(a)*R*0.7);c.rotate(a);c.beginPath();c.ellipse(0,0,R*0.32,R*0.12,0,0,7);c.fill();c.restore();}
+  c.fillStyle='#5a3417';c.beginPath();c.arc(x,y,R*0.48,0,7);c.fill();c.fillStyle='#3b210e';const r=rng(Math.round(x));for(let i=0;i<60;i++){const a=r()*7,d=Math.sqrt(r())*R*0.44;c.beginPath();c.arc(x+Math.cos(a)*d,y+Math.sin(a)*d,2.2,0,7);c.fill();}}
+function sunflowers(c){
+  c.strokeStyle='#3f7a2e';c.lineWidth=12;c.lineCap='round';
+  for(const [x1,y1,x2,y2] of [[290,540,250,190],[310,540,350,260],[270,540,190,300]]){c.beginPath();c.moveTo(x1,y1);c.quadraticCurveTo((x1+x2)/2+10,(y1+y2)/2,x2,y2);c.stroke();}
+  c.fillStyle='#4f8f3a';for(const [x,y,a] of [[230,420,-0.6],[340,380,0.6],[260,330,-0.9],[320,470,0.5]]){c.save();c.translate(x,y);c.rotate(a);c.beginPath();c.ellipse(0,0,48,20,0,0,7);c.fill();c.restore();}
+  sunflower(c,250,190,70);sunflower(c,352,262,58);sunflower(c,188,300,52);
+  c.fillStyle='#b8572f';c.beginPath();c.moveTo(180,530);c.lineTo(400,530);c.lineTo(375,660);c.lineTo(205,660);c.fill();c.fillStyle='#9c4523';c.fillRect(170,515,240,28);c.lineCap='butt';}
+function drawCyclist(c,x,y,rot){
+  const R=58;const wheel=(cx)=>{c.strokeStyle='#1d2229';c.lineWidth=7;c.beginPath();c.arc(cx,y,R,0,7);c.stroke();c.lineWidth=2;c.strokeStyle='#8a939c';c.beginPath();for(let i=0;i<8;i++){const a=rot+i*Math.PI/4;c.moveTo(cx,y);c.lineTo(cx+Math.cos(a)*R,y+Math.sin(a)*R);}c.stroke();};
+  wheel(x-95);wheel(x+95);
+  c.strokeStyle='#c9472b';c.lineWidth=8;c.lineCap='round';c.beginPath();c.moveTo(x-95,y);c.lineTo(x-20,y-80);c.lineTo(x+60,y-80);c.lineTo(x+95,y);c.moveTo(x-20,y-80);c.lineTo(x,y);c.lineTo(x-95,y);c.moveTo(x,y);c.lineTo(x+60,y-80);c.moveTo(x+60,y-80);c.lineTo(x+70,y-110);c.stroke();
+  c.strokeStyle='#1d2229';c.lineWidth=6;c.beginPath();c.moveTo(x+60,y-112);c.lineTo(x+85,y-112);c.moveTo(x-35,y-92);c.lineTo(x-5,y-92);c.stroke();
+  c.strokeStyle='#24466b';c.lineWidth=16;c.beginPath();const pa=rot*1.2;c.moveTo(x-20,y-100);c.lineTo(x+Math.cos(pa)*20,y-40+Math.sin(pa)*14);c.lineTo(x+Math.cos(pa)*26,y+Math.sin(pa)*26);c.stroke();
+  c.strokeStyle='#1f6f8b';c.lineWidth=26;c.beginPath();c.moveTo(x-20,y-100);c.lineTo(x+35,y-170);c.stroke();
+  c.strokeStyle='#c98e6b';c.lineWidth=11;c.beginPath();c.moveTo(x+30,y-160);c.lineTo(x+78,y-115);c.stroke();
+  c.fillStyle='#c98e6b';c.beginPath();c.arc(x+52,y-200,19,0,7);c.fill();
+  c.fillStyle='#f3b33d';c.beginPath();c.ellipse(x+48,y-212,25,15,-0.3,Math.PI,0);c.fill();c.lineCap='butt';}
+function drawPortrait(c){
+  c.fillStyle='#2c8c86';rr(c,270,390,420,320,90);c.fill();
+  c.fillStyle='#24766f';c.beginPath();c.moveTo(430,392);c.lineTo(480,470);c.lineTo(530,392);c.fill();
+  c.fillStyle='#b97f5d';c.fillRect(445,320,70,80);
+  c.fillStyle='#c98e6b';c.beginPath();c.ellipse(480,250,72,92,0,0,7);c.fill();
+  c.beginPath();c.ellipse(406,258,13,22,0,0,7);c.ellipse(554,258,13,22,0,0,7);c.fill();
+  c.fillStyle='#2a1a12';c.beginPath();c.ellipse(480,190,80,52,0,Math.PI,0);c.fill();c.beginPath();c.ellipse(420,205,22,40,0.3,0,7);c.ellipse(540,205,22,40,-0.3,0,7);c.fill();
+  c.fillStyle='#1d1d26';c.beginPath();c.ellipse(452,250,7,8,0,0,7);c.ellipse(508,250,7,8,0,0,7);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(454,247,2.2,0,7);c.arc(510,247,2.2,0,7);c.fill();
+  c.strokeStyle='#2a1a12';c.lineWidth=4;c.beginPath();c.moveTo(436,232);c.lineTo(466,229);c.moveTo(494,229);c.lineTo(524,232);c.stroke();
+  c.strokeStyle='#a56e52';c.lineWidth=3;c.beginPath();c.moveTo(480,262);c.lineTo(474,288);c.lineTo(486,290);c.stroke();
+  c.strokeStyle='#8e3b3b';c.lineWidth=4;c.beginPath();c.arc(480,298,20,0.2,Math.PI-0.2);c.stroke();}
+
+/* ---------------- scenes ----------------
+   EV = scene brightness (EV at ISO 100). f = lens mm. s = focus distance (m).
+   speed = px/s of the moving subject. bgD = background distance used for "background blur". */
+const SCENES={
+ portrait:{name:'Portrait in the park',light:'Open shade',EV:12,f:85,s:3,speed:0,bgD:12,
+  layers:[
+   {d:25,full:true,draw(c){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#cfe3c8');g.addColorStop(1,'#7fa878');c.fillStyle=g;c.fillRect(0,0,W,H);const r=rng(2);for(let i=0;i<9;i++)tree(c,40+i*115+r()*20,480,2.6+r(),['#3f7a43','#4f8f4a','#5c9a52'][i%3]);c.fillStyle='#d9d2bd';c.fillRect(0,470,W,40);}},
+   {d:12,bokeh:true,lights:(()=>{const r=rng(7),a=[];for(let i=0;i<22;i++){const x=i*46+r()*10;a.push([x,120+Math.sin(i*0.55)*40+r()*10]);}return a;})()},
+   {d:7,draw(c){c.fillStyle='#8a5a33';c.fillRect(620,440,300,22);c.fillRect(620,395,300,16);c.fillStyle='#3a3f47';c.fillRect(640,462,12,60);c.fillRect(890,462,12,60);c.fillStyle='#3a3f47';c.fillRect(110,250,10,300);c.fillStyle='#fbe9a8';c.beginPath();c.arc(115,245,16,0,7);c.fill();}},
+   {d:3,draw:drawPortrait},
+   {d:1.25,draw(c){c.fillStyle='#3f7d38';for(const [x,y,a] of [[30,60,.6],[80,20,1.1],[0,150,.2],[905,560,-2.4],[950,500,-2.9],[860,620,-2.1]]){c.save();c.translate(x,y);c.rotate(a);c.beginPath();c.ellipse(0,0,95,34,0,0,7);c.fill();c.restore();}}}
+  ]},
+ garden:{name:'Sunflowers and the park',light:'Sunny afternoon',EV:13,f:50,s:2,speed:0,bgD:35,
+  layers:[{d:200,full:true,draw:skyHills},{d:35,draw:treeRow},{d:14,draw:fence},{d:6,draw:path},{d:4,draw:meadow},{d:2,draw:sunflowers}]},
+ bike:{name:'Bike path',light:'Bright cloudy day',EV:13,f:50,s:8,speed:1000,bgD:35,
+  shotT0:t=>0.73-t/2+(Math.random()-.5)*0.04,
+  layers:[{d:200,full:true,draw:skyHills},{d:35,draw:treeRow},{d:14,draw:fence},{d:8,draw:path},
+   {d:8,moving:true,draw(c,t){const span=W+500;const x=((t*1000)%span+span)%span-250;drawCyclist(c,x,520,x/58);}},
+   {d:3.2,draw:meadow}]},
+ water:{name:'Waterfall in the forest',light:'Deep forest shade',EV:8.5,f:35,s:5,speed:560,bgD:30,
+  layers:[
+   {d:30,full:true,draw(c){c.fillStyle='#2f4a35';c.fillRect(0,0,W,H);const r=rng(5);for(let i=0;i<26;i++){c.fillStyle=['#24402c','#3b5e3f','#2c5233'][i%3];const x=r()*W;c.beginPath();c.moveTo(x,40+r()*60);c.lineTo(x-60,300);c.lineTo(x+60,300);c.fill();}c.fillStyle='#4f6f4a';c.fillRect(0,280,W,40);}},
+   {d:6.2,draw(c){c.fillStyle='#5d5a55';c.beginPath();c.moveTo(0,90);c.lineTo(380,110);c.lineTo(410,520);c.lineTo(0,560);c.fill();c.beginPath();c.moveTo(960,70);c.lineTo(560,105);c.lineTo(540,520);c.lineTo(960,560);c.fill();
+     c.fillStyle='#6f6b64';for(const [x,y,w,h] of [[40,160,200,60],[120,300,230,70],[620,180,240,60],[600,330,260,80]]){rr(c,x,y,w,h,20);c.fill();}
+     c.fillStyle='#4f8a45';for(const [x,y,w] of [[20,100,280],[620,90,300],[60,420,200],[700,440,180]]){rr(c,x,y,w,26,12);c.fill();}
+     c.fillStyle='#a9c9d6';c.fillRect(390,95,180,20);}},
+   {d:5.6,draw(c){const g=c.createLinearGradient(0,110,0,470);g.addColorStop(0,'rgba(200,225,235,.55)');g.addColorStop(1,'rgba(220,240,248,.75)');c.fillStyle=g;c.beginPath();c.moveTo(395,110);c.lineTo(565,110);c.lineTo(555,470);c.lineTo(405,470);c.fill();
+     c.fillStyle='#6f9fb3';c.beginPath();c.ellipse(480,520,330,60,0,0,7);c.fill();c.fillStyle='rgba(235,245,250,.8)';c.beginPath();c.ellipse(480,478,110,22,0,0,7);c.fill();}},
+   {d:5.5,moving:true,drops:(()=>{const r=rng(11),a=[];for(let i=0;i<300;i++)a.push([400+r()*160,r()*360,0.6+r()*0.8]);return a;})(),draw(c,t){c.fillStyle='#ffffff';for(const [x,y0,s] of this.drops){const y=110+((y0+t*560*s)%360);const wob=Math.sin((y+x)*0.05)*3;c.globalAlpha=0.85;c.beginPath();c.ellipse(x+wob,y,2.4,4.5,0,0,7);c.fill();}c.globalAlpha=1;}},
+   {d:2,draw(c){c.fillStyle='#4a4743';rr(c,-40,540,330,140,50);c.fill();rr(c,700,560,320,120,50);c.fill();c.fillStyle='#3f7d38';for(let i=0;i<9;i++){c.save();c.translate(60+i*20,560);c.rotate(-1.2+i*0.25);c.beginPath();c.ellipse(0,-50,10,55,0,0,7);c.fill();c.restore();}}}
+  ]}
+};
+
+/* ---------------- camera maths ---------------- */
+function cocPx(sc,N,d){const f=sc.f,s=sc.s*1000,dd=d*1000;return (f*f/(N*(s-f)))*Math.abs(dd-s)/dd*W/36;}
+/* mode: 'Av' (camera picks shutter), 'Tv' (camera picks aperture), 'M' (nothing auto) */
+function solve(sk,mode,sel,tripod){
+  const sc=SCENES[sk];let N=sel.N,t=sel.t;const iso=sel.iso;
+  const need=sc.EV+Math.log2(iso/100);
+  if(mode==='Av')t=nearestLog(SH_ALL,N*N/Math.pow(2,need));
+  else if(mode==='Tv')N=nearestLog(AP_ALL,Math.sqrt(t*Math.pow(2,need)));
+  const offset=+(need-Math.log2(N*N/t)).toFixed(2);
+  return {scene:sk,mode,N,t,iso,tripod:!!tripod,offset,
+    bgBlur:+cocPx(sc,N,sc.bgD).toFixed(1),motion:+(sc.speed*t).toFixed(1),shake:+(tripod?0:t*sc.f*0.9).toFixed(1)};
+}
+const expWord=o=>Math.abs(o)<=0.7?'OK':o>0?'too bright':'too dark';
+const settingsLine=x=>`${x.mode} · ${fLabel(x.N)} · ${tLabel(x.t)} · ISO ${x.iso} · ${x.tripod?'tripod':'handheld'}`;
+
+/* ---------------- renderer ---------------- */
+const mkC=()=>{const c=document.createElement('canvas');c.width=W;c.height=H;return c;};
+const backC=mkC(),frontC=mkC(),movC=mkC(),tmpC=mkC(),frameC=mkC(),noiseC=document.createElement('canvas');
+noiseC.width=noiseC.height=256;{const nc=noiseC.getContext('2d'),id=nc.createImageData(256,256);const r=rng(3);for(let i=0;i<id.data.length;i+=4){const v=r()*255;id.data[i]=v;id.data[i+1]=v*(0.85+r()*0.3);id.data[i+2]=v*(0.85+r()*0.3);id.data[i+3]=255;}nc.putImageData(id,0,0);}
+let cacheKey='';
+function drawBokeh(ctx,sc,L,N){
+  const cp=cocPx(sc,N,L.d),r=Math.max(3.5,cp*0.85);const a=clamp(Math.pow(5/r,0.9),0.3,1);
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const [x,y] of L.lights){ctx.fillStyle=`rgba(255,226,150,${a})`;ctx.beginPath();
+    if(N>=4&&r>5){for(let i=0;i<7;i++){const ang=i/7*Math.PI*2-Math.PI/2;const px=x+Math.cos(ang)*r,py=y+Math.sin(ang)*r;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.closePath();}else ctx.arc(x,y,r,0,7);ctx.fill();}
+  ctx.restore();
+  if(cp<10){ctx.strokeStyle=`rgba(40,40,40,${0.5*(1-cp/10)})`;ctx.lineWidth=1.5;ctx.beginPath();L.lights.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.stroke();}}
+function drawLayerTo(ctx,sc,L,t,N){
+  if(L.bokeh){drawBokeh(ctx,sc,L,N);return;}
+  const b=cocPx(sc,N,L.d)*0.42;const tc=tmpC.getContext('2d');tc.clearRect(0,0,W,H);L.draw.call(L,tc,t);
+  if(L.full&&b>0.35)ctx.drawImage(tmpC,0,0);
+  ctx.filter=b>0.35?`blur(${b.toFixed(2)}px)`:'none';ctx.drawImage(tmpC,0,0);ctx.filter='none';}
+function rebuildStatic(sk,N){
+  const key=sk+'|'+N;if(key===cacheKey)return;cacheKey=key;const sc=SCENES[sk];
+  const mv=sc.layers.find(l=>l.moving);const md=mv?mv.d:-1;
+  const bc=backC.getContext('2d'),fc=frontC.getContext('2d');bc.clearRect(0,0,W,H);fc.clearRect(0,0,W,H);
+  for(const L of sc.layers.filter(l=>!l.moving).sort((a,b)=>b.d-a.d)){if(mv&&L.d<md)drawLayerTo(fc,sc,L,0,N);else drawLayerTo(bc,sc,L,0,N);}}
+/* x = solve() result. opts: {live, t0, seed} */
+function renderScene(out,x,opts={}){
+  const sc=SCENES[x.scene];rebuildStatic(x.scene,x.N);
+  const fc=frameC.getContext('2d');fc.clearRect(0,0,W,H);fc.drawImage(backC,0,0);
+  const mv=sc.layers.find(l=>l.moving);
+  if(mv){const mc=movC.getContext('2d'),tc=tmpC.getContext('2d');mc.clearRect(0,0,W,H);
+    const t0=opts.t0||0,tExp=opts.live?0:x.t;const n=opts.live?1:clamp(Math.ceil(sc.speed*tExp/3),1,48);
+    if(n===1){tc.clearRect(0,0,W,H);mv.draw.call(mv,tc,t0);mc.drawImage(tmpC,0,0);}
+    else{mc.globalCompositeOperation='lighter';for(let i=0;i<n;i++){tc.clearRect(0,0,W,H);mv.draw.call(mv,tc,t0+tExp*i/(n-1));mc.globalAlpha=1/n;mc.drawImage(tmpC,0,0);}mc.globalAlpha=1;mc.globalCompositeOperation='source-over';}
+    const b=cocPx(sc,x.N,mv.d)*0.42;fc.filter=b>0.35?`blur(${b.toFixed(2)}px)`:'none';fc.drawImage(movC,0,0);fc.filter='none';}
+  fc.drawImage(frontC,0,0);
+  const o=out.getContext('2d');o.save();o.setTransform(out.width/W,0,0,out.height/H,0,0);
+  o.globalCompositeOperation='source-over';o.globalAlpha=1;o.fillStyle='#000';o.fillRect(0,0,W,H);
+  const off=clamp(x.offset,-6,6);const k=Math.pow(2,off/2.2);const contrast=off>0?Math.max(0.65,1-off*0.07):1;
+  o.filter=`brightness(${k.toFixed(3)}) contrast(${contrast.toFixed(2)})`;
+  const r=opts.seed?rng(opts.seed):Math.random;
+  const A=opts.live?0:x.shake;
+  if(A>0.6){const n=clamp(Math.ceil(A*1.2),2,28);const p=[r()*6,r()*6,r()*6,r()*6];o.globalCompositeOperation='lighter';
+    for(let i=0;i<n;i++){const u=i/(n-1);const dx=A*(Math.sin(u*4.3+p[0])*0.6+Math.sin(u*11+p[1])*0.4);const dy=A*(Math.sin(u*3.7+p[2])*0.6+Math.sin(u*9+p[3])*0.4)*0.8;o.globalAlpha=1/n;o.drawImage(frameC,dx,dy);}
+    o.globalAlpha=1;o.globalCompositeOperation='source-over';}
+  else o.drawImage(frameC,0,0);
+  o.filter='none';
+  if(x.iso>100){const amt=clamp(Math.log2(x.iso/100)*0.06,0,0.52);const ox=(r()*256)|0,oy=(r()*256)|0;
+    o.globalAlpha=amt;o.globalCompositeOperation='overlay';o.save();o.scale(1.5,1.5);o.translate(-ox,-oy);o.fillStyle=o.createPattern(noiseC,'repeat');o.fillRect(ox,oy,W,H);o.restore();
+    o.globalAlpha=amt*0.35;o.globalCompositeOperation='screen';o.save();o.scale(1.5,1.5);o.translate(-oy,-ox);o.fillStyle=o.createPattern(noiseC,'repeat');o.fillRect(oy,ox,W,H);o.restore();
+    o.globalAlpha=1;o.globalCompositeOperation='source-over';}
+  o.restore();}
+function thumbOf(cv){const t=document.createElement('canvas');t.width=300;t.height=200;t.getContext('2d').drawImage(cv,0,0,300,200);return t.toDataURL('image/jpeg',0.78);}
+
+/* ---------------- animation loop ---------------- */
+const ANIM=new Set();
+(function loop(now){for(const a of [...ANIM]){if(!document.body.contains(a.node)){ANIM.delete(a);continue;}a.tick(now);}requestAnimationFrame(loop);})(performance.now());
+
+/* ---------------- real-object diagrams ---------------- */
+function irisFrac(N){return 1-(Math.log2(N/1.8)/Math.log2(22/1.8))*0.88;}
+function drawIris(cv,N,rFrac){
+  const s=cv.width,ic=cv.getContext('2d'),c=s/2,R=s*0.42,r=R*0.86*rFrac;
+  ic.clearRect(0,0,s,cv.height);
+  ic.fillStyle='#1b1f24';ic.beginPath();ic.arc(c,c,s*0.49,0,7);ic.fill();
+  ic.strokeStyle='#4a525c';ic.lineWidth=s*0.02;ic.beginPath();ic.arc(c,c,s*0.46,0,7);ic.stroke();
+  ic.save();ic.beginPath();ic.arc(c,c,R,0,7);ic.clip();
+  const g=ic.createRadialGradient(c-r*0.3,c-r*0.3,r*0.1,c,c,R);g.addColorStop(0,'#fff6c8');g.addColorStop(1,'#f5b335');ic.fillStyle=g;ic.fillRect(0,0,s,s);
+  const nb=7,rot=-rFrac*1.2;ic.fillStyle='#2b3138';ic.beginPath();ic.rect(0,0,s,s);
+  for(let i=nb;i>=0;i--){const a=rot+i/nb*Math.PI*2;const x=c+Math.cos(a)*r,y=c+Math.sin(a)*r;i===nb?ic.moveTo(x,y):ic.lineTo(x,y);}
+  ic.closePath();ic.fill('evenodd');ic.strokeStyle='#4a535e';ic.lineWidth=2;
+  for(let i=0;i<nb;i++){const a=rot+i/nb*Math.PI*2;const x=c+Math.cos(a)*r,y=c+Math.sin(a)*r;ic.beginPath();ic.moveTo(x,y);ic.quadraticCurveTo(c+Math.cos(a+0.9)*R*0.8,c+Math.sin(a+0.9)*R*0.8,c+Math.cos(a+1.5)*R,c+Math.sin(a+1.5)*R);ic.stroke();}
+  ic.restore();
+  if(cv.height>s){ic.fillStyle='#fff';ic.font=`800 ${s*0.1}px system-ui`;ic.textAlign='center';ic.fillText(fLabel(N),c,s+s*0.11);}}
+/* an animated iris attached to a canvas */
+function irisWidget(cv,N0){const w={node:cv,N:N0,r:irisFrac(N0),tick(){const target=irisFrac(w.N);w.r=reduceMotion?target:w.r+(target-w.r)*0.2;drawIris(cv,w.N,w.r);}};ANIM.add(w);w.tick();return w;}
+/* shutter time bar (log scale) */
+function drawTimeBar(cv,t){
+  const c=cv.getContext('2d'),w=cv.width,hh=cv.height;c.clearRect(0,0,w,hh);
+  const lo=Math.log(1/4000),hi=Math.log(4),X=v=>24+(Math.log(v)-lo)/(hi-lo)*(w-48);
+  c.fillStyle='#22364d';rr(c,24,30,w-48,26,8);c.fill();
+  const g=c.createLinearGradient(24,0,w-24,0);g.addColorStop(0,'#5ab8ff');g.addColorStop(1,'#e8643c');c.fillStyle=g;rr(c,24,30,Math.max(10,X(t)-24),26,8);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.moveTo(X(t),24);c.lineTo(X(t)-9,10);c.lineTo(X(t)+9,10);c.fill();
+  c.font='600 13px system-ui';c.textAlign='center';c.fillStyle='#9fb3c8';
+  for(const v of [1/4000,1/1000,1/250,1/60,1/15,1/4,1,4]){c.fillRect(X(v)-1,58,2,6);c.fillText(tLabel(v),X(v),78);}
+  c.textAlign='left';c.fillStyle='#5ab8ff';c.fillText('◀ freezes motion · less light',24,hh-6);
+  c.textAlign='right';c.fillStyle='#ffab8a';c.fillText('blurs motion · more light ▶',w-24,hh-6);}
+/* ISO amplifier gauge */
+function drawIsoGauge(cv,iso){
+  const c=cv.getContext('2d'),w=cv.width,hh=cv.height;c.clearRect(0,0,w,hh);
+  const cx=w/2,cy=hh-34,R=Math.min(w/2-14,hh-48);
+  for(let i=0;i<60;i++){const a0=Math.PI+i/60*Math.PI,a1=Math.PI+(i+1)/60*Math.PI;c.strokeStyle=`hsl(${130-i*2.1},70%,52%)`;c.lineWidth=16;c.beginPath();c.arc(cx,cy,R,a0,a1+0.01);c.stroke();}
+  const frac=Math.log2(iso/100)/8,a=Math.PI+frac*Math.PI;
+  c.strokeStyle='#fff';c.lineWidth=5;c.lineCap='round';c.beginPath();c.moveTo(cx,cy);c.lineTo(cx+Math.cos(a)*(R-6),cy+Math.sin(a)*(R-6));c.stroke();c.lineCap='butt';
+  c.fillStyle='#fff';c.beginPath();c.arc(cx,cy,8,0,7);c.fill();
+  c.font='700 13px system-ui';c.fillStyle='#9fb3c8';c.textAlign='left';c.fillText('clean',4,cy+4);c.textAlign='right';c.fillText('grainy',w-4,cy+4);
+  c.textAlign='center';c.fillStyle='#fff';c.font='800 18px system-ui';c.fillText(`ISO ${iso}  (×${iso/100})`,cx,hh-8);}
+
+/* side-panel diagram that follows the viewfinder */
+function makeDiagram(kind){
+  const cap=h('p');let cv,api;
+  if(kind==='iris'){cv=h('canvas',{width:150,height:150,'aria-hidden':'true'});const ir=irisWidget(cv,5.6);
+    api={update(x){ir.N=x.N;const sz=x.N<=2.8?'a <b>big</b> hole':x.N<=8?'a <b>medium</b> hole':'a <b>small</b> hole';
+      cap.innerHTML=`<b>${fLabel(x.N)}</b> = ${sz} in the lens.<br>${x.mode==='Av'?`To keep the brightness right, the camera picked a shutter speed of <b>${tLabel(x.t)}</b>.`:''}`;}};}
+  else if(kind==='time'){cv=h('canvas',{width:470,height:100,'aria-hidden':'true'});
+    api={update(x){drawTimeBar(cv,x.t);let warn='';if(x.offset<-0.7)warn=`<br><span class="do">⚠ Too dark: even ${fLabel(x.N)}, the biggest hole, isn't enough light.</span>`;else if(x.offset>0.7)warn=`<br><span class="do">⚠ Too bright: even ${fLabel(x.N)}, the smallest hole, lets in too much light.</span>`;
+      cap.innerHTML=`The sensor gets light for <b>${tLabel(x.t)}</b>. ${x.mode==='Tv'?`The camera picked <b>${fLabel(x.N)}</b> to balance the light.`:''}${warn}`;}};}
+  else {cv=h('canvas',{width:250,height:140,'aria-hidden':'true'});
+    api={update(x){drawIsoGauge(cv,x.iso);cap.innerHTML=`The sensor's signal is boosted <b>×${x.iso/100}</b>. ${x.iso<=200?'Clean, with almost no grain.':x.iso<=1600?'A little grain.':x.iso<=6400?'Grain is easy to see.':'Very grainy.'} The light meter says: <b>${expWord(x.offset)}</b>.`;}};}
+  api.node=h('div',{class:'card diag'},cv,h('div',{},h('h3',{},kind==='iris'?'Inside the lens':kind==='time'?'How long the shutter is open':'The ISO amplifier'),cap));
+  return api;}
+
+/* ---------------- viewfinder ---------------- */
+const OVERLAY=`<svg viewBox="0 0 960 640" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.75)" stroke-width="3">
+<path d="M20 70V20h50M890 20h50v50M940 570v50h-50M70 620H20v-50"/><rect x="455" y="295" width="50" height="50" rx="3" stroke="#ff5a4a"/>
+<g stroke="rgba(255,255,255,.35)" stroke-width="2"><rect x="300" y="300" width="14" height="14"/><rect x="646" y="300" width="14" height="14"/><rect x="473" y="190" width="14" height="14"/><rect x="473" y="436" width="14" height="14"/></g></g></svg>`;
+let ACTIVE_VF=null;
+class Viewfinder{
+  /* o: {mode, control:'N'|'t'|'iso', stops, sel:{N,t,iso}, scenes:{key:{tripod,fixed}}, scene, small, onShot(shot,vf)->html, onChange(vf)} */
+  constructor(o){
+    this.o=o;this.scene=o.scene;this.sel={...o.sel};this.t0=0;this.review=null;this.lastShot=null;this.dirty=true;this.last=performance.now();
+    this.cv=h('canvas',{width:W,height:H,role:'img','aria-label':'Viewfinder: what the camera sees'});
+    this.rcv=h('canvas',{width:W,height:H,role:'img','aria-label':'The photo you just took'});
+    this.msg=h('div',{class:'rv-msg','aria-live':'polite'});
+    this.rbox=h('div',{class:'vf-review',hidden:true,onclick:()=>this.closeReview()},this.rcv,this.msg);
+    this.bar=h('div',{class:'vf-bar'});this.dial=h('div',{class:'dial',role:'group'});
+    this.btn=h('button',{class:'shutter-btn',onclick:()=>this.shoot()},'📷 Take photo');
+    this.node=h('div',{class:'vf-wrap'+(o.small?' small':'')},h('div',{class:'vf'},this.cv,h('div',{class:'vf-ov',html:OVERLAY}),this.rbox),this.bar,
+      h('div',{class:'vf-controls'},this.dial,h('div',{class:'shot-row'},this.btn,h('span',{class:'hint'},'Keys: ← → change the setting · Space takes the photo'))));
+    this.buildDial();this.update();ANIM.add(this);ACTIVE_VF=this;}
+  get cfg(){return this.o.scenes[this.scene]||{};}
+  settings(){return solve(this.scene,this.o.mode,{...this.sel,...(this.cfg.fixed||{})},this.cfg.tripod);}
+  fmt(v){return this.o.control==='N'?fLabel(v):this.o.control==='t'?tLabel(v):String(v);}
+  buildDial(){const name={N:'Aperture',t:'Shutter',iso:'ISO'}[this.o.control];this.dial.setAttribute('aria-label',name+' dial');
+    this.dial.append(h('span',{class:'lab'},name+':'),h('button',{class:'arrow','aria-label':'previous '+name,onclick:()=>this.step(-1)},'◀'));
+    this.stopBtns=this.o.stops.map(v=>{const b=h('button',{class:'stop',onclick:()=>this.set(v)},this.fmt(v));this.dial.append(b);return b;});
+    this.dial.append(h('button',{class:'arrow','aria-label':'next '+name,onclick:()=>this.step(1)},'▶'));}
+  val(){return this.sel[this.o.control];}
+  set(v){this.sel[this.o.control]=v;if(this.seen)this.seen.add(v);this.closeReview();this.update();this.o.onChange&&this.o.onChange(this);}
+  step(d){const s=this.o.stops,i=s.indexOf(this.val());this.set(s[clamp(i+d,0,s.length-1)]);}
+  setScene(k){if(this.scene===k)return;this.scene=k;this.closeReview();this.update();}
+  update(){const x=this.settings();this.x=x;this.stopBtns.forEach((b,i)=>b.setAttribute('aria-pressed',String(this.o.stops[i]===this.val())));
+    const o=this.o,cls=k=>k===o.control?'live':((o.mode==='Av'&&k==='t')||(o.mode==='Tv'&&k==='N'))?'auto':'lock';
+    const pos=clamp(x.offset,-3,3),w=expWord(x.offset);
+    this.bar.innerHTML=`<span class="mode">${o.mode}</span><span class="${cls('t')}">${tLabel(x.t)}</span><span class="${cls('N')}">${fLabel(x.N)}</span><span class="${cls('iso')}">ISO ${x.iso}</span>`+
+      `<span class="meter" aria-label="light meter ${x.offset>0?'+':''}${x.offset}">−<span class="scale"><span class="ptr${Math.abs(x.offset)>3?' over':''}" style="left:${(pos+3)/6*100}%"></span></span>+</span><span class="${w==='OK'?'ok':w==='too bright'?'hi':'lo'}">${w}</span><span class="lock" style="margin-left:auto;font-size:15px">${x.tripod?'TRIPOD':'HANDHELD'}</span>`;
+    this.diag&&this.diag.update(x);this.dirty=true;}
+  tick(now){const dt=Math.min(0.05,(now-this.last)/1000);this.last=now;if(this.review)return;
+    const sc=SCENES[this.scene],moving=sc.speed>0&&!reduceMotion;if(moving)this.t0+=dt;
+    if(this.dirty||moving||this.x.iso>100){renderScene(this.cv,this.x,{live:true,t0:this.t0});this.dirty=false;}}
+  shoot(){if(this.review){this.closeReview();return;}
+    const x=this.settings(),sc=SCENES[this.scene];const seed=1+((Math.random()*2e9)|0);
+    const t0=sc.shotT0?sc.shotT0(x.t):this.t0;renderScene(this.rcv,x,{t0,seed});
+    const shot={id:Date.now().toString(36)+(seed%997),...x,t0,seed,thumb:thumbOf(this.rcv),time:new Date().toISOString()};
+    this.review=shot;this.lastShot=shot;this.rbox.hidden=false;this.rcv.classList.remove('flash');void this.rcv.offsetWidth;this.rcv.classList.add('flash');
+    const m=this.o.onShot?this.o.onShot(shot,this):'';this.msg.innerHTML=(m||'')+'<div class="x">Click the photo or press Space to keep shooting.</div>';return shot;}
+  closeReview(){if(!this.review)return;this.review=null;this.rbox.hidden=true;this.dirty=true;}
+}
+document.addEventListener('keydown',e=>{
+  const vf=ACTIVE_VF;if(!vf||!document.body.contains(vf.node))return;
+  const tg=e.target.tagName;if(tg==='TEXTAREA'||tg==='INPUT'||tg==='SELECT')return;
+  if(e.key==='ArrowLeft'){e.preventDefault();vf.step(-1);}
+  else if(e.key==='ArrowRight'){e.preventDefault();vf.step(1);}
+  else if(e.key===' '){e.preventDefault();vf.shoot();}});
+document.addEventListener('keyup',e=>{if(e.key===' '&&ACTIVE_VF&&e.target.tagName==='BUTTON')e.preventDefault();});
+
+function keyCards(list){return h('div',{class:'keys grow'},list.map(([tag,html,trap])=>h('div',{class:'key'+(trap?' trap':'')},h('span',{class:'tag'},tag),h('div',{html}))));}
+
+
+/* ===== Lab B: Shutter speed (Tv mode) ===== */
+function shutterDemo(cur,lane){
+  const st={t:1/60,fire:-1,D:0.6,x0:0,L:0,bright:0.4,node:lane,bx:0,last:performance.now()};
+  st.setT=t=>{st.t=t;};
+  st.fireNow=()=>{st.D=clamp(0.35+0.27*Math.log2(st.t*4000),0.35,3.2);st.fire=performance.now();st.x0=st.bx;st.L=Math.min(600,500*st.t);st.bright=clamp(0.12+0.075*Math.log2(st.t*4000),0.1,0.95);st.shot=true;};
+  st.tick=now=>{const dt=Math.min(.05,(now-st.last)/1000);st.last=now;if(!reduceMotion)st.bx=(st.bx+300*dt)%640;
+    /* curtains: side view */
+    const c=cur.getContext('2d'),w=cur.width,hh=cur.height;c.clearRect(0,0,w,hh);
+    let first=0,second=0,open=false;
+    if(st.fire>0){const e=(now-st.fire)/1000,tr=0.25;first=clamp(e/tr,0,1);second=clamp((e-tr-st.D)/tr,0,1);open=first>0&&second<1;if(e>2*tr+st.D+0.8)st.fire=-1;}
+    const top=72,ht=170,sx=280;
+    c.fillStyle='#5ab8ff55';c.beginPath();c.ellipse(60,top+ht/2,16,ht/2+6,0,0,7);c.fill();c.fillStyle='#9fb3c8';c.font='600 14px system-ui';c.textAlign='center';c.fillText('lens',60,hh-14);
+    c.fillStyle='rgba(245,179,53,.22)';c.beginPath();c.moveTo(60,top);c.lineTo(sx,top+20);c.lineTo(sx,top+ht-20);c.lineTo(60,top+ht);c.fill();
+    const sensorLit=open?Math.min(1,0.25+st.bright):0;c.fillStyle=sensorLit?`rgba(255,226,150,${sensorLit})`:'#26323f';c.fillRect(sx+30,top,18,ht);c.strokeStyle='#9fb3c8';c.strokeRect(sx+30,top,18,ht);c.fillStyle='#9fb3c8';c.fillText('sensor',sx+39,hh-14);
+    c.fillStyle='#39424d';const fTop=top+first*ht;c.fillRect(sx,fTop,16,ht-(fTop-top));c.fillStyle='#e8643c';c.fillRect(sx,top,16,second*ht);
+    c.fillStyle='#9fb3c8';c.fillText('shutter',sx+8,top-8);
+    c.textAlign='left';c.fillStyle='#fff';c.font='700 16px system-ui';
+    c.fillText(st.fire>0?(open?`OPEN: light hits the sensor for ${tLabel(st.t)}`:'closed'):'closed: press Fire',14,24);
+    if(st.fire>0){c.fillStyle='#9fb3c8';c.font='13px system-ui';c.fillText(st.t<0.3?'(shown slowed down so you can see it)':st.t>1?'(shown sped up)':'',14,hh-36);}
+    /* lane: the world vs the photo */
+    const l=lane.getContext('2d'),lw=lane.width,lh=lane.height;l.clearRect(0,0,lw,lh);
+    l.fillStyle='#9fb3c8';l.font='700 15px system-ui';l.textAlign='left';l.fillText('What is really happening: a ball rolling past',14,24);
+    l.fillStyle='#1b2e45';l.fillRect(14,36,lw-28,90);l.fillStyle='#f5b335';l.beginPath();l.arc(40+st.bx,81,18,0,7);l.fill();
+    l.fillStyle='#9fb3c8';l.fillText('What your photo records',14,156);
+    const g=Math.round(st.shot?255*st.bright:30);l.fillStyle=`rgb(${g*0.55|0},${g*0.7|0},${g*0.85|0})`;l.fillRect(14,168,lw-28,120);
+    if(st.shot){l.save();l.beginPath();l.rect(14,168,lw-28,120);l.clip();
+      const x=40+st.x0,a=clamp(40/(st.L+36),0.28,1);l.globalAlpha=a;l.fillStyle='#f5b335';
+      const seg=(x0,len)=>{rr(l,x0-18,210,len+36,36,18);l.fill();};
+      if(x+st.L<=640+40)seg(x,st.L);else{seg(x,640+40-x);seg(40-18,st.L-(640+40-x));}
+      l.restore();l.globalAlpha=1;l.fillStyle='#fff';l.font='600 14px system-ui';l.fillText(`${tLabel(st.t)}: ${st.L<4?'frozen, a sharp ball':st.L<60?'a short blur':'a long streak'}${st.bright>0.75?' · very bright':st.bright<0.3?' · dark':''}`,24,280);}
+    else{l.fillStyle='#9fb3c8';l.font='14px system-ui';l.fillText('Press Fire to take a picture of the ball.',24,232);}};
+  ANIM.add(st);return st;}
+
+const LAB={
+ id:'shutter',short:'COMM11 Shutter lab',title:'Shutter speed: how long is it open?',
+ kicker:'Comm Tech 11 · Photography · Lab B of 3 · rehearsal for DSLR Lab 2 (Tv mode)',
+ mode:'Tv',diagram:'time',
+ vf:{mode:'Tv',control:'t',stops:[1/4000,1/1000,1/500,1/250,1/125,1/60,1/30,1/15,1/4,1/2,1,2,4],sel:{N:5.6,t:1/125,iso:100},scenes:{bike:{tripod:false},water:{tripod:true}}},
+ what:{title:'Step 1 · What is shutter speed?',need:'Try at least 3 shutter speeds (press Fire each time).',ready:s=>s.tried.length>=3,
+  render(m,tried){
+   const cur=h('canvas',{width:420,height:300,class:'dg','aria-hidden':'true'}),lane=h('canvas',{width:700,height:300,class:'dg','aria-hidden':'true'});
+   const demo=shutterDemo(cur,lane);const cap=h('p',{class:'caption','aria-live':'polite'});
+   const chips=h('div',{class:'chips',role:'group','aria-label':'Pick a shutter speed'});
+   const words=t=>t<1?`1/${Math.round(1/t)} of a second`:`${t} second${t>1?'s':''}`;
+   const set=v=>{demo.setT(v);[...chips.children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===v)));
+     cap.innerHTML=`<b>${tLabel(v)}</b> = the sensor gets light for ${words(v)}. `+(v<=1/500?'Short: movement is <b>frozen</b> and less light gets in.':v<=1/60?'Medium: fast movement starts to blur.':'Long: moving things become <b>streaks</b> and lots of light gets in. Handheld, your shaking hands will blur everything, so use a <b>tripod</b>.');};
+   [1/1000,1/250,1/60,1/15,1/4,1,4].forEach(v=>chips.append(h('button',{class:'chip','data-v':v,onclick:()=>{set(v);demo.fireNow();tried(v);}},tLabel(v))));
+   const fireBtn=h('button',{class:'shutter-btn',onclick:()=>demo.fireNow()},'🔥 Fire');
+   m.append(h('p',{class:'lead',html:'Inside the camera, just in front of the sensor, is the <b>shutter</b>: two little curtains that keep the sensor in the dark. When you take a photo, they open for a set amount of time and then close. Pick a shutter speed and the camera <b>fires</b>.'}),
+    h('div',{class:'row'},
+     h('div',{class:'card col',style:'width:1180px'},h('div',{class:'row'},h('div',{},h('h3',{},'① Inside the camera (side view)'),cur),h('div',{},h('h3',{},'② What the photo records'),lane)),chips,h('div',{class:'row',style:'align-items:center'},fireBtn,cap)),
+     keyCards([['What it is','The <b>shutter</b> is a pair of curtains in front of the sensor. <b>Shutter speed</b> is how long they leave the sensor uncovered.'],
+       ['Reading it','1/1000 means one-thousandth of a second. 1/60 is one-sixtieth. 2 s means two whole seconds.'],
+       ['Watch out!','1/1000 is <b>faster</b> (shorter) than 1/60. They are fractions: 1/1000 of a second is a much smaller slice of time.',true],
+       ['Two jobs','Shutter speed changes <b>① how much light</b> gets in (longer means more) and <b>② motion</b>: short <b>freezes</b> it, long <b>blurs</b> it.'],
+       ['On the DSLR','Turn the mode dial to <b>Tv</b> (time value, shutter priority). You choose the shutter speed, and the camera picks the f-number. This lab works the same way.']])));
+   set(1/60);}},
+ examplesIntro:'Photographers pick the shutter speed for what is MOVING. Read each photo, its settings, and the reason.',
+ examples:[
+  {scene:'bike',sel:{N:5.6,t:1/1000,iso:100},tripod:false,good:true,title:'Sports day: freeze the action',why:'She chose <b>1/1000</b> <b>because</b> a very short shutter freezes fast movement. Even the wheel spokes are sharp.'},
+  {scene:'water',sel:{N:5.6,t:2,iso:100},tripod:true,good:true,title:'Silky waterfall',why:'He chose <b>2 s</b> on a <b>tripod</b> <b>because</b> a long shutter turns falling water into smooth streaks. The tripod keeps the rocks sharp.'},
+  {scene:'bike',sel:{N:5.6,t:1/15,iso:100},tripod:false,good:false,title:'A blurry mistake',why:'<b>1/15</b> was too slow for a moving bike <b>and</b> too slow to hold the camera by hand. The cyclist AND the background are smeared.'}],
+ noticeIntro:'Do each step in the viewfinder (left), take the photo, then answer on the right. Only the shutter speed changes, and the camera picks the f-number for you.',
+ noticeShotMsg:'Look closely at your photo, then answer the question on the right.',
+ notice:[
+  {scene:'bike',title:'A very short shutter',doText:'Set <b>1/1000</b> and press <b>Take photo</b> (or Space).',need:(x,s)=>!!s&&s.scene==='bike'&&s.t===1/1000,
+   q:'What does the cyclist look like in your photo?',opts:['Frozen and sharp, even the spokes','Streaky and blurred','Too dark to see'],a:0,
+   why:'In 1/1000 of a second the cyclist barely moves, so the motion is <b>frozen</b>.'},
+  {scene:'bike',title:'A slower shutter',doText:'Set <b>1/30</b> and take a photo.',need:(x,s)=>!!s&&s.scene==='bike'&&s.t===1/30,
+   q:'Now what happened?',opts:['The cyclist is blurred, but the fence and trees are mostly sharp','Everything is frozen','The photo is black'],a:0,
+   why:'The shutter stayed open about 33 times longer, so the cyclist moved across the sensor and left a <b>motion blur</b> streak. Things that don\'t move stay sharp.'},
+  {scene:'bike',title:'Very slow, by hand',doText:'Set <b>1/4</b> and take a photo. (You are holding the camera in your hands.)',need:(x,s)=>!!s&&s.scene==='bike'&&s.t===1/4,
+   q:'Look at the fence and trees. Why is EVERYTHING blurry now?',opts:['The cyclist kicked up dust','Your hands moved while the shutter was open (camera shake)','The aperture was wrong'],a:1,
+   why:'At slow speeds even the tiny movement of your hands smears the whole picture. That is <b>camera shake</b>. Slow shutter means use a <b>tripod</b>.'},
+  {scene:'water',title:'Long, on a tripod',doText:'This is the waterfall, and the camera is on a tripod. Set <b>1 s</b> and take a photo.',need:(x,s)=>!!s&&s.scene==='water'&&s.t===1,
+   q:'What does the falling water look like?',opts:['Silky, smooth streaks','Frozen droplets','It disappeared'],a:0,
+   why:'Over a whole second the falling water spreads into smooth streaks. The rocks stay sharp because the tripod holds the camera still.'},
+  {scene:'water',title:'When the camera can\'t keep up',doText:'Set <b>1/500</b>. Watch the light meter and the f-number (blue, “auto”).',need:x=>x.scene==='water'&&x.t===1/500,
+   q:'The camera opened to f/1.8, its biggest hole. What does the light meter say?',opts:['OK','Too dark','Too bright'],a:1,
+   why:'In this dark forest, 1/500 is too short. Even the biggest hole can\'t let in enough light. Next lab you\'ll fix this with <b>ISO</b>.'}],
+ quiz:[
+  {q:'What is shutter speed?',opts:['How big the hole in the lens is','How long the sensor is uncovered to light','How much the signal is boosted','How far away you focus'],a:1,why:'It is the length of time the shutter curtains stay open.'},
+  {q:'Which shutter speed will FREEZE a cyclist racing past?',opts:['1 s','1/15','1/30','1/1000'],a:3,why:'Very short shutter speeds freeze motion.'},
+  {q:'To make a waterfall silky and smooth you need…',opts:['1/2000, handheld','2 s on a tripod','1/250 on a tripod','1/1000, handheld'],a:1,why:'A long shutter blurs the moving water, and the tripod keeps everything else sharp.'},
+  {q:'Which lets in MORE light?',opts:['1/500','1/30'],a:1,hint:'Which one keeps the curtains open longer?',why:'1/30 is open longer (a bigger fraction of a second), so more light gets in.'},
+  {q:'Handheld at 1/4, the WHOLE photo is blurry, even the trees. Why?',opts:['Camera shake','The ISO was too low','The aperture was too small','The cyclist was too fast'],a:0,why:'Your hands moved during the long exposure. Use a tripod or a faster shutter.'},
+  {q:'In Tv mode you choose a SLOWER shutter. What does the camera do to the aperture?',opts:['Makes the hole bigger (smaller f-number)','Makes the hole smaller (bigger f-number)','Nothing'],a:1,why:'More time means more light, so the camera closes the hole down to keep the brightness right.'}],
+ goals:[
+  {id:'freeze',scene:'bike',title:'Freeze the cyclist',text:'Sports-day shot, handheld. Make the cyclist <b>frozen sharp</b>.',
+   crit:[{label:'Cyclist frozen',detail:x=>`motion blur ${x.motion} px, needs 3 or less`,test:x=>x.motion<=3},{label:'No camera shake',test:x=>x.shake<=1.5},{label:'Brightness OK',test:x=>Math.abs(x.offset)<=0.7}],
+   hint:'Pick a very short shutter: 1/500 or faster.',key:'1/500, 1/1000, 1/2000 or 1/4000',becausePrompt:'I chose this shutter speed because…'},
+  {id:'silky',scene:'water',title:'Silky waterfall',text:'Camera on a tripod. Turn the falling water into <b>smooth, silky streaks</b>.',
+   crit:[{label:'Water streaked',detail:x=>`motion ${x.motion} px, needs 120 or more`,test:x=>x.motion>=120},{label:'Brightness OK',detail:x=>expWord(x.offset),test:x=>Math.abs(x.offset)<=0.7}],
+   hint:'Pick a long shutter (1/4 or longer), but watch the meter. Too long becomes too bright, even at f/22.',key:'1/4, 1/2, 1 s or 2 s (4 s is too bright: even f/22 lets in too much)',becausePrompt:'I chose this shutter speed because…'}]
+};
+
+const FORM_SPEC={"title": "COMM11 Shutter Speed Lab: hand-in", "description": "Fill this in after the Shutter lab. Part 1 is from memory. For Part 2, copy your answers from the lab's last screen (Portfolio & hand in).", "items": [{"type": "text", "title": "Your name", "required": true}, {"type": "section", "title": "Part 1: from memory (don't look back at the lab)"}, {"type": "quiz", "title": "Shutter speed is…", "choices": ["How long the shutter stays open", "The size of the hole in the lens", "How much the signal is boosted", "How far you focus"], "answer": 0, "feedback": "It's a length of time."}, {"type": "quiz", "title": "Which is the FASTEST (shortest) shutter speed?", "choices": ["1/2000", "1/200", "1/20", "2 s"], "answer": 0, "feedback": "1/2000 of a second is the smallest slice of time."}, {"type": "quiz", "title": "To make a waterfall look silky you need…", "choices": ["A slow shutter on a tripod", "A fast shutter, handheld", "A high ISO", "f/1.8"], "answer": 0, "feedback": "Long exposure blurs the water; the tripod keeps the rest sharp."}, {"type": "quiz", "title": "Your basketball player is blurry but the gym walls are sharp. What do you change?", "choices": ["Use a faster shutter", "Use a slower shutter", "Use f/22", "Nothing"], "answer": 0, "feedback": "Subject movement blur → shorten the shutter."}, {"type": "quiz", "title": "In Tv mode you pick a slower shutter. What does the camera do with the aperture?", "choices": ["Makes the hole smaller (bigger f-number)", "Makes the hole bigger", "Nothing"], "answer": 0, "feedback": "More time = more light, so the camera closes the hole down."}, {"type": "section", "title": "Part 2: your photos (copy from the lab)"}, {"type": "section", "title": "Goal 1: Freeze the cyclist"}, {"type": "choice", "title": "Goal 1 (Freeze the cyclist): which shutter speed did your best photo use?", "choices": ["1/4000", "1/1000", "1/500", "1/250", "1/125", "1/60", "1/30", "1/15", "1/4", "0.5 s", "1 s", "2 s", "4 s"], "from": "{g1.t}", "required": true}, {"type": "text", "title": "Goal 1: what f-number did the camera pick?", "from": "{g1.N}"}, {"type": "choice", "title": "Goal 1: did your best photo meet the goal in the lab?", "choices": ["Yes", "No"], "from": "{g1.met}", "required": true}, {"type": "para", "title": "Goal 1: explain your choice. Use the word “because”.", "from": "{g1.because}", "required": true}, {"type": "section", "title": "Goal 2: Silky waterfall"}, {"type": "choice", "title": "Goal 2 (Silky waterfall): which shutter speed did your best photo use?", "choices": ["1/4000", "1/1000", "1/500", "1/250", "1/125", "1/60", "1/30", "1/15", "1/4", "0.5 s", "1 s", "2 s", "4 s"], "from": "{g2.t}", "required": true}, {"type": "text", "title": "Goal 2: what f-number did the camera pick?", "from": "{g2.N}"}, {"type": "choice", "title": "Goal 2: did your best photo meet the goal in the lab?", "choices": ["Yes", "No"], "from": "{g2.met}", "required": true}, {"type": "para", "title": "Goal 2: explain your choice. Use the word “because”.", "from": "{g2.because}", "required": true}, {"type": "text", "title": "Your “Check yourself” score in the lab (first try)", "from": "{score}"}, {"type": "section", "title": "Part 3: think about it"}, {"type": "para", "title": "In your own words: what is shutter speed, and what TWO things does changing it do to a photo?", "required": true}, {"type": "para", "title": "In DSLR Lab 2 you'll photograph running water at 4 s, 1/60 and 1/400 on a tripod, then 2 s handheld. Predict what each photo will look like.", "required": true}, {"type": "scale", "title": "How confident are you with shutter speed now?", "low": "Still confused", "high": "I could teach it"}]};
+const FORM_URL="https://docs.google.com/forms/d/e/1FAIpQLSdOpfHE92dFLz93G7Na6tjRhZNSkL3WZAXM0OTov5uqKxSXYQ/viewform";
+/* ---------------- state ---------------- */
+const KEY='comm11-explab-'+LAB.id;
+const S=Object.assign({step:0,max:0,tried:[],notice:{},quiz:{},photos:[],best:{},because:{},misses:{}},(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{};}catch(e){return {};}})());
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){needMsg('Could not save: the browser storage is full. Delete a few photos in your portfolio.');}}
+let TEACHER=false;
+function needMsg(t){$('#needMsg').textContent=t||'';}
+function lightbox(src,cap){const lb=h('div',{class:'lightbox',role:'dialog','aria-label':'Photo',onclick:()=>lb.remove()},h('div',{},h('img',{src,alt:cap||'photo'}),h('p',{},cap||'')));document.body.append(lb);}
+async function downloadShot(p,label){
+  const full=mkC();renderScene(full,p,{t0:p.t0,seed:p.seed});
+  const out=document.createElement('canvas');out.width=W;out.height=H+56;const c=out.getContext('2d');c.drawImage(full,0,0);c.fillStyle='#050607';c.fillRect(0,H,W,56);
+  c.fillStyle='#9cf09c';c.font='700 24px ui-monospace,Menlo,monospace';c.fillText(settingsLine(p),18,H+36);c.textAlign='right';c.fillStyle='#9fb3c8';c.font='600 18px system-ui';c.fillText(LAB.short+(label?' · '+label:''),W-18,H+36);
+  const a=document.createElement('a');a.href=out.toDataURL('image/png');a.download=`${LAB.id}-${(label||'photo').replace(/\W+/g,'-').toLowerCase()}-${fLabel(p.N).replace('/','')}-${tLabel(p.t).replace(/[\/ ]/g,'_')}-iso${p.iso}.png`;document.body.append(a);a.click();a.remove();}
+
+/* ---------------- steps ---------------- */
+const STEPS=[
+ {title:'What it is',ready:()=>LAB.what.ready(S),need:LAB.what.need},
+ {title:'See it used',ready:()=>true},
+ {title:'Notice what happens',ready:()=>LAB.notice.every((p,i)=>S.notice[i]==='ok'),need:'Answer every “notice” question to go on.'},
+ {title:'Check yourself',ready:()=>LAB.quiz.every((q,i)=>S.quiz[i]&&S.quiz[i].done),need:'Answer every question correctly (you can try again).'},
+ {title:'Your turn',ready:()=>LAB.goals.every(g=>S.photos.some(p=>p.goal===g.id&&p.met)),need:'Take a photo that meets each goal.'},
+ {title:'Portfolio & hand in',ready:()=>true}];
+const RENDER=[renderWhat,renderUsed,renderNotice,renderQuiz,renderPractice,renderHandin];
+function stepNav(){const nav=$('#steps');nav.innerHTML='';STEPS.forEach((s,i)=>{const b=h('button',{onclick:()=>go(i),'aria-current':i===S.step?'step':null,class:i<S.max||(STEPS[i].ready()&&i<S.step)?'done':null,disabled:!TEACHER&&i>S.max},h('span',{class:'n'},i+1),s.title);nav.append(b);});}
+function refreshFooter(){const s=STEPS[S.step],ok=s.ready()||TEACHER;$('#backBtn').disabled=S.step===0;const nb=$('#nextBtn');nb.hidden=S.step===STEPS.length-1;nb.disabled=!ok;needMsg(ok?'':s.need||'');}
+function go(i){if(i<0||i>=STEPS.length)return;if(!TEACHER&&i>S.max)return;S.step=i;save();const m=$('#main');m.innerHTML='';ACTIVE_VF=null;RENDER[i](m);stepNav();refreshFooter();m.focus({preventScroll:true});window.scrollTo(0,0);}
+function next(){const s=STEPS[S.step];if(!(s.ready()||TEACHER))return;if(S.step+1>S.max)S.max=S.step+1;go(S.step+1);}
+function tick(){refreshFooter();stepNav();}
+
+/* step 1: what it is: the lab supplies the visual */
+function renderWhat(m){m.append(h('h2',{},LAB.what.title));LAB.what.render(m,v=>{if(!S.tried.includes(String(v))){S.tried.push(String(v));save();}tick();});}
+
+/* step 2: examples */
+function renderUsed(m){m.append(h('h2',{},'See it used'),h('p',{class:'lead'},LAB.examplesIntro));
+  const g=h('div',{class:'examples'});
+  for(const ex of LAB.examples){const x=solve(ex.scene,ex.mode||LAB.mode,ex.sel,ex.tripod);const cv=h('canvas',{width:W,height:H,role:'img','aria-label':ex.alt||ex.title});
+    renderScene(cv,x,{t0:SCENES[ex.scene].shotT0?SCENES[ex.scene].shotT0(x.t):0,seed:7});
+    g.append(h('div',{class:'card ex'},cv,h('h3',{},ex.title,h('span',{class:'verdict '+(ex.good?'good':'bad')},ex.verdict||(ex.good?'good choice':'mistake'))),h('span',{class:'settings'},settingsLine(x)),h('p',{class:'because',html:ex.why})));}
+  m.append(g);}
+
+/* step 3: notice */
+function renderNotice(m){
+  m.append(h('p',{class:'lead',style:'margin-top:6px'},h('b',{},'Notice what happens. '),LAB.noticeIntro));
+  const side=h('div',{class:'side'});const diag=makeDiagram(LAB.diagram);
+  const cur=()=>{const i=LAB.notice.findIndex((p,k)=>S.notice[k]!=='ok');return i<0?LAB.notice.length-1:i;};
+  const vf=new Viewfinder({...LAB.vf,small:true,scene:LAB.notice[cur()].scene,onChange:()=>draw(),onShot:(shot)=>{draw();return LAB.noticeShotMsg||'Look closely at your photo, then answer the question on the right.';}});
+  vf.diag=diag;vf.update();
+  let lastCi=-1,lastDone=-1;
+  function draw(){side.innerHTML='';side.append(diag.node);const ci=cur();if(S.notice[ci]!=='ok'&&vf.scene!==LAB.notice[ci].scene)vf.setScene(LAB.notice[ci].scene);
+    if(ci!==lastCi){lastCi=ci;vf.seen=new Set([vf.val()]);vf.lastShot=null;}
+    LAB.notice.forEach((p,i)=>{const done=S.notice[i]==='ok',active=i===ci&&!done;const met=p.need(vf.x,vf.lastShot,vf);
+      if(done&&i!==lastDone){side.append(h('div',{class:'prompt ok mini'},h('h3',{},h('span',{class:'num'},'✓'),p.title)));return;}
+      if(!done&&!active){side.append(h('div',{class:'prompt mini'},h('h3',{},h('span',{class:'num'},i+1),p.title)));return;}
+      const card=h('div',{class:'prompt'+(active?' active':'')+(done?' ok':'')},h('h3',{},h('span',{class:'num'},done?'✓':i+1),p.title));
+      if(active||done){card.append(h('p',{class:'do'+(met||done?' met':''),html:(met||done?'✓ ':'➜ ')+p.doText}));
+        const q=h('p',{},h('b',{},p.q));const opts=h('div',{class:'opts'});const fb=h('p',{class:'fb'});
+        p.opts.forEach((o,k)=>{const b=h('button',{disabled:!(met||done)||done,class:done&&k===p.a?'right':null,onclick:()=>{
+          if(k===p.a){S.notice[i]='ok';lastDone=i;save();draw();tick();}else{b.classList.add('wrong');b.disabled=true;fb.className='fb bad';fb.textContent=p.retry||'Not quite. Look at the photo again and try another answer.';}}},o);opts.append(b);});
+        card.append(q,opts,fb);if(done){fb.className='fb good';fb.innerHTML='✓ '+p.why;}
+        if(!(met||done))card.append(h('p',{class:'hint'},'The answer buttons unlock once you have done the step above.'));}
+      side.append(card);});
+    if(LAB.notice.every((p,i)=>S.notice[i]==='ok'))side.append(h('p',{class:'fb good',html:'<b>All done.</b> Press <b>Next</b> to check yourself, from memory.'}));}
+  {const d=LAB.notice.map((p,i)=>S.notice[i]==='ok'?i:-1).filter(i=>i>=0);lastDone=d.length?d[d.length-1]:-1;}
+  draw();m.append(h('div',{class:'row'},vf.node,side));}
+
+/* step 4: retrieval check */
+function renderQuiz(m){
+  m.append(h('h2',{},'Check yourself'),h('p',{class:'lead'},'Answer from memory, with no going back. If you get one wrong, read why and try again. Your first-try score goes in your hand-in.'));
+  const g=h('div',{class:'quiz'});
+  LAB.quiz.forEach((q,i)=>{const st=S.quiz[i]||(S.quiz[i]={first:null,done:false,wrong:[]});const card=h('div',{class:'card'},h('p',{class:'q'},`${i+1}. ${q.q}`));
+    const opts=h('div',{class:'opts'});const fb=h('p',{class:'fb'});
+    const paint=()=>{opts.innerHTML='';q.opts.forEach((o,k)=>{const isW=st.wrong.includes(k),isR=st.done&&k===q.a;
+      opts.append(h('button',{class:isR?'right':isW?'wrong':null,disabled:st.done||isW,onclick:()=>{if(st.first===null)st.first=k===q.a;if(k===q.a){st.done=true;}else st.wrong.push(k);save();paint();tick();}},o));});
+      if(st.done){fb.className='fb good';fb.innerHTML='✓ '+q.why;}else if(st.wrong.length){fb.className='fb bad';fb.innerHTML='Not quite. '+(q.hint||'Think about what you saw in step 3.');}else fb.textContent='';};
+    paint();card.append(opts,fb,h('div',{class:'tkey',html:'Answer: '+q.opts[q.a]}));g.append(card);});
+  m.append(g);}
+const firstTry=()=>LAB.quiz.filter((q,i)=>S.quiz[i]&&S.quiz[i].first).length;
+
+/* step 5: your turn */
+function goalCheck(g,x){return g.crit.map(c=>({label:c.label+(c.detail?` (${c.detail(x)})`:''),ok:c.test(x)}));}
+function renderPractice(m){
+  let gi=Math.max(0,LAB.goals.findIndex(g=>!S.photos.some(p=>p.goal===g.id&&p.met)));
+  const side=h('div',{class:'side'});const diag=makeDiagram(LAB.diagram);
+  const vf=new Viewfinder({...LAB.vf,scene:LAB.goals[gi].scene,onChange:()=>{},onShot:(shot)=>{
+    const g=LAB.goals[gi];const res=goalCheck(g,shot);const met=res.every(r=>r.ok);
+    S.photos.push({...shot,goal:g.id,met});if(S.photos.length>40){const k=S.photos.findIndex(p=>!Object.values(S.best).includes(p.id));S.photos.splice(k,1);}
+    if(!met)S.misses[g.id]=(S.misses[g.id]||0)+1;save();draw();tick();
+    return `<b>${met?'✓ Goal met!':'Not yet.'}</b> Saved to your portfolio as photo ${S.photos.length}.<ul class="crit">${res.map(r=>`<li class="${r.ok?'y':'n'}">${r.label}</li>`).join('')}</ul>`;}});
+  vf.diag=diag;vf.update();
+  function draw(){side.innerHTML='';const gb=h('div',{class:'goals',role:'group','aria-label':'Goals'});
+    LAB.goals.forEach((g,i)=>{const met=S.photos.some(p=>p.goal===g.id&&p.met);gb.append(h('button',{'aria-pressed':String(i===gi),class:met?'met':null,onclick:()=>{gi=i;vf.setScene(g.scene);draw();}},`Goal ${i+1}: ${g.title}`,h('span',{class:'st'},met?'✓ met':'not met yet')));});
+    const g=LAB.goals[gi];const mine=S.photos.filter(p=>p.goal===g.id);
+    side.append(gb,h('div',{class:'card'},h('h3',{},g.title),h('p',{html:g.text}),h('p',{class:'hint'},'To meet the goal, your photo needs:'),h('ul',{class:'crit',html:g.crit.map(c=>`<li>${c.label}</li>`).join('')}),
+      (S.misses[g.id]||0)>=2?h('p',{class:'do',html:'💡 Hint: '+g.hint}):null,h('div',{class:'tkey',html:'Key: '+g.key})),diag.node,
+      h('div',{class:'card'},h('h3',{},`Your photos for this goal (${mine.length})`),mine.length?h('div',{class:'strip'},mine.slice(-6).map(p=>h('img',{src:p.thumb,class:p.met?'met':null,alt:settingsLine(p),title:settingsLine(p),onclick:()=>lightbox(p.thumb,settingsLine(p))}))):h('p',{class:'hint'},'None yet. Press Take photo.')));}
+  draw();m.append(h('div',{class:'row'},vf.node,side));}
+
+/* step 6: portfolio + hand in */
+function answers(){const d={score:`${firstTry()} out of ${LAB.quiz.length}`};
+  LAB.goals.forEach((g,i)=>{const p=S.photos.find(q=>q.id===S.best[g.id]);const k='g'+(i+1);
+    d[k+'.N']=p?fLabel(p.N):'(pick a photo)';d[k+'.t']=p?tLabel(p.t):'(pick a photo)';d[k+'.iso']=p?String(p.iso):'(pick a photo)';d[k+'.met']=p?(p.met?'Yes':'No'):'(pick a photo)';
+    d[k+'.exp']=p?expWord(p.offset):'(pick a photo)';d[k+'.because']=(S.because[g.id]||'').trim()||'(write your “because” sentence)';});return d;}
+const fill=(tpl,d)=>tpl.replace(/\{([\w.]+)\}/g,(_,k)=>d[k]!=null?d[k]:'');
+function renderHandin(m){
+  m.append(h('h2',{},'Your portfolio and hand-in'));
+  const left=h('div',{class:'grow'}),right=h('div',{class:'side',style:'max-width:760px'});
+  function draw(){left.innerHTML='';right.innerHTML='';
+    left.append(h('p',{class:'lead'},'Pick your best photo for each goal (★), then explain your choice on the right. ⬇ saves the full-size photo with its settings printed on it.'));
+    const grid=h('div',{class:'port'});
+    if(!S.photos.length)left.append(h('p',{},'No photos yet. Go back to step 5 and take some.'));
+    S.photos.forEach((p,i)=>{const g=LAB.goals.find(q=>q.id===p.goal);const isBest=S.best[p.goal]===p.id;
+      grid.append(h('div',{class:'ph'+(isBest?' best':'')},h('img',{src:p.thumb,alt:settingsLine(p),onclick:()=>lightbox(p.thumb,`Photo ${i+1} · ${g?g.title:''} · ${settingsLine(p)}`)}),
+        h('div',{class:'s'},`${fLabel(p.N)} · ${tLabel(p.t)} · ISO ${p.iso}`),h('div',{},`#${i+1} ${g?g.title:''} `,h('span',{class:'badge '+(p.met?'y':'n')},p.met?'goal met':'not met')),
+        h('div',{class:'acts'},h('button',{class:'small',onclick:()=>{S.best[p.goal]=p.id;save();draw();}},isBest?'★ Best':'☆ Make best'),h('button',{class:'small ghost',onclick:()=>downloadShot(p,g&&g.title)},'⬇'),
+          h('button',{class:'small ghost','aria-label':'delete photo',onclick:()=>{if(isBest)delete S.best[p.goal];S.photos.splice(i,1);save();draw();}},'✕'))));});
+    left.append(grid);
+    LAB.goals.forEach((g,i)=>{const p=S.photos.find(q=>q.id===S.best[g.id]);const ta=h('textarea',{'aria-label':`Because sentence for goal ${i+1}`,placeholder:g.becausePrompt});ta.value=S.because[g.id]||'';
+      ta.addEventListener('input',()=>{S.because[g.id]=ta.value;save();paintForm();});
+      right.append(h('div',{class:'card'},h('h3',{},`Goal ${i+1}: ${g.title}`),p?h('div',{class:'row'},h('img',{src:p.thumb,style:'width:120px;border-radius:6px',alt:''}),h('div',{},h('div',{class:'s',style:'font:700 15px ui-monospace,Menlo,monospace;color:#9cf09c'},settingsLine(p)),h('label',{},g.becausePrompt),ta)):h('p',{class:'do'},'☆ Pick your best photo for this goal on the left.')));});
+    const box=h('div',{class:'formbox'});right.append(h('div',{class:'card'},h('h3',{},'Hand in: fill out the Google Form'),
+      h('div',{class:'row',style:'margin:4px 0 8px;flex-wrap:wrap;gap:8px'},
+        FORM_URL?h('button',{onclick:()=>window.open(FORM_URL,'_blank','noopener')},'Open the Google Form ↗'):h('span',{class:'do'},'Your teacher will give you the Form link.'),
+        h('button',{class:'ghost',onclick:copyAnswers},'Copy my answers'),
+        h('button',{class:'ghost',onclick:()=>LAB.goals.forEach(g=>{const p=S.photos.find(q=>q.id===S.best[g.id]);if(p)downloadShot(p,g.title);})},'⬇ Download my best photos')),h('p',{class:'hint'},'Copy these answers into the Form. The “answer from memory” questions are new, so don\'t look back.'),box));
+    function paintForm(){const d=answers();box.innerHTML='<ul>'+FORM_SPEC.items.map(it=>it.type==='section'?`<li style="margin:10px 0 2px"><b>${it.title}</b></li>`:`<li>${it.title}<br>${it.from?`<span class="ans">${esc(fill(it.from,d))}</span>`:it.type==='quiz'?'<span class="you">answer from memory</span>':'<span class="you">write this in the Form</span>'}</li>`).join('')+'</ul>';}
+    paintForm();}
+  draw();m.append(h('div',{class:'row'},left,right));}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function copyAnswers(){const d=answers();const txt=LAB.title+'\n'+FORM_SPEC.items.filter(it=>it.from&&it.type!=='section').map(it=>`${it.title}\n  ${fill(it.from,d)}`).join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>needMsg('Copied. Paste into the Form one answer at a time.'),()=>{prompt('Copy this:',txt);});}
+
+/* ---------------- start ---------------- */
+function start(){
+  $('#nextBtn').onclick=next;$('#backBtn').onclick=()=>go(S.step-1);
+  $('#teacher').onchange=e=>{TEACHER=e.target.checked;document.body.classList.toggle('teacher',TEACHER);tick();};
+  $('#resetBtn').onclick=()=>{if(confirm('Start this lab over? Your photos and answers on this computer will be deleted.')){localStorage.removeItem(KEY);location.reload();}};
+  go(Math.min(S.step,S.max));}
+
+start();
+</script></body></html>
